@@ -43,6 +43,12 @@ def test_number_words_are_normalised():
     assert r.verdict == "SUPPORTED"
 
 
+def test_missing_terms_are_shown_as_written():
+    r = check(POLICY, "Damaged items can be reported within 14 days of delivery for a free replacement or a cash bonus.").claims[0]
+    assert r.missing_terms == ["cash", "bonus"]
+    assert "bonus" in r.reason
+
+
 def test_empty_answer():
     assert check(POLICY, "").overall == "EMPTY"
 

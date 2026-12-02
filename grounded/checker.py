@@ -94,15 +94,20 @@ def _raw_words(text: str) -> list[str]:
     return TOKEN_RE.findall(text)
 
 
-def tokens(text: str) -> list[str]:
-    """Content tokens: no stopwords/negations, stemmed, numbers normalised."""
+def _token_pairs(text: str) -> list[tuple[str, str]]:
+    """(normalised token, word as written) for each content word."""
     out = []
-    for w in _raw_words(text):
-        w = NUMBER_WORDS.get(w, w)
+    for raw in _raw_words(text):
+        w = NUMBER_WORDS.get(raw, raw)
         if w in STOPWORDS or w in NEGATIONS:
             continue
-        out.append(w if w[0].isdigit() else _stem(w))
+        out.append((w if w[0].isdigit() else _stem(w), raw))
     return out
+
+
+def tokens(text: str) -> list[str]:
+    """Content tokens: no stopwords/negations, stemmed, numbers normalised."""
+    return [t for t, _ in _token_pairs(text)]
 
 
 def numbers(text: str) -> set[str]:
@@ -151,13 +156,19 @@ def _coverage(claim_toks: list[str], sent_toks: set[str]) -> tuple[float, list[s
 
 
 def _best_match(text: str, sentences: list[str]) -> tuple[float, str | None, list[str]]:
-    claim_toks = tokens(text)
+    """Best evidence sentence. Missing terms are reported as written in the claim."""
+    pairs = _token_pairs(text)
+    claim_toks = [t for t, _ in pairs]
+    as_written = {}
+    for t, raw in pairs:
+        as_written.setdefault(t, raw)
     best = (0.0, None, list(dict.fromkeys(claim_toks)))
     for s in sentences:
         cov, missing = _coverage(claim_toks, set(tokens(s)))
         if cov > best[0]:
             best = (cov, s, missing)
-    return best
+    cov, evidence, missing = best
+    return cov, evidence, [as_written[t] for t in missing]
 
 
 def check_claim(claim: str, ref_sentences: list[str], ref_all_tokens: set[str]) -> ClaimResult:
