@@ -1,0 +1,12 @@
+{
+  "description": "Stretch: correct but leaves out a fact the customer needs.",
+  "reference_file": "policy.txt",
+  "answer": "You can return most items within 30 days of delivery for a full refund. Items must be unused and in their original packaging.",
+  "required_facts": [
+    "Customers may return items within 30 days of delivery.",
+    "Customers must include their order number with every return."
+  ],
+  "expected_overall": "GROUNDED",
+  "expected_claims": ["SUPPORTED", "SUPPORTED"],
+  "expected_missing": ["Customers must include their order number with every return."]
+}

@@ -1,0 +1,7 @@
+{
+  "description": "Every claim is stated in the policy (light paraphrase).",
+  "reference_file": "policy.txt",
+  "answer": "You can return most items within 30 days of delivery for a full refund. The items must be unused and in their original packaging. Your refund goes back to the original payment method within 5 to 7 business days after we receive the return.",
+  "expected_overall": "GROUNDED",
+  "expected_claims": ["SUPPORTED", "SUPPORTED", "SUPPORTED"]
+}

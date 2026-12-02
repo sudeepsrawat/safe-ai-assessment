@@ -1,0 +1,7 @@
+{
+  "description": "Stretch: wrong number and flipped negation.",
+  "reference_file": "policy.txt",
+  "answer": "You have 60 days to return items. Gift cards can be returned for a refund.",
+  "expected_overall": "CONTRADICTS_REFERENCE",
+  "expected_claims": ["CONTRADICTED", "CONTRADICTED"]
+}

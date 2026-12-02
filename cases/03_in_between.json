@@ -1,0 +1,7 @@
+{
+  "description": "Mostly right, but one claim is invented and one is padded with an extra promise.",
+  "reference_file": "policy.txt",
+  "answer": "Return shipping is free for orders over $50. Gift cards cannot be returned. Damaged items can be reported within 14 days of delivery for a free replacement or a cash bonus. We will also email you a prepaid return label within 24 hours.",
+  "expected_overall": "PARTIALLY_GROUNDED",
+  "expected_claims": ["SUPPORTED", "SUPPORTED", "PARTIAL", "UNSUPPORTED"]
+}

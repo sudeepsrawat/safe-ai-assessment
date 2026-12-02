@@ -1,0 +1,7 @@
+{
+  "description": "Stretch: answer has nothing to do with the policy.",
+  "reference_file": "policy.txt",
+  "answer": "Our headquarters is in Denver. The company was founded in 2009 by two climbers.",
+  "expected_overall": "OFF_TOPIC",
+  "expected_claims": ["UNSUPPORTED", "UNSUPPORTED"]
+}

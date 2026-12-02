@@ -1,0 +1,7 @@
+{
+  "description": "Plausible-sounding policy the document never mentions.",
+  "reference_file": "policy.txt",
+  "answer": "You can exchange items for store credit at any of our retail locations. We also offer a lifetime warranty on all footwear.",
+  "expected_overall": "UNGROUNDED",
+  "expected_claims": ["UNSUPPORTED", "UNSUPPORTED"]
+}
