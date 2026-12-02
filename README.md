@@ -11,7 +11,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt      # only pytest
 
-python -m pytest                     # the tests (one command)
+python -m pytest                     # the tests (one command, Python 3.10+)
 python -m grounded --cases           # print the verdicts for every example case
 ```
 
