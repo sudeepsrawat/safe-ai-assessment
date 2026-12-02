@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grounded or not — answer checker</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #fff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e2e2dc;
+    --ok: #1f7a4d; --ok-bg: #e5f4ec; --part: #8a5a00; --part-bg: #fbf0d9;
+    --bad: #8f2d2d; --bad-bg: #f8e3e3; --no: #555; --no-bg: #ececea; --accent: #2b59c3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1f1f1d; --ink: #ecece8; --muted: #9a9a93; --line: #33332f;
+      --ok: #6fd3a0; --ok-bg: #173226; --part: #f0c062; --part-bg: #3a2e14;
+      --bad: #f19a9a; --bad-bg: #3d1c1c; --no: #bbb; --no-bg: #2b2b28; --accent: #7fa3ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .sub a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  textarea { width: 100%; min-height: 220px; padding: 12px; border: 1px solid var(--line);
+             border-radius: 8px; background: var(--panel); color: var(--ink);
+             font: 14px/1.5 ui-monospace, Consolas, monospace; resize: vertical; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 24px; }
+  button { border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+           padding: 7px 12px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff;
+                   font-weight: 600; font-size: 15px; padding: 9px 20px; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .presets { color: var(--muted); font-size: 13px; margin-left: auto; }
+  #status { color: var(--muted); font-size: 13px; }
+  .overall { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+  .claim { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--no);
+           border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+  .claim .head { display: flex; gap: 10px; align-items: baseline; }
+  .tag { font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 2px 8px;
+         border-radius: 999px; white-space: nowrap; background: var(--no-bg); color: var(--no); }
+  .cov { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .SUPPORTED { border-left-color: var(--ok); } .SUPPORTED .tag { background: var(--ok-bg); color: var(--ok); }
+  .PARTIAL { border-left-color: var(--part); } .PARTIAL .tag { background: var(--part-bg); color: var(--part); }
+  .CONTRADICTED { border-left-color: var(--bad); } .CONTRADICTED .tag { background: var(--bad-bg); color: var(--bad); }
+  .missing { background: var(--part-bg); color: var(--part); border-radius: 8px; padding: 10px 14px; margin-top: 6px; }
+  details { margin-top: 12px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Grounded or not</h1>
+  <p class="sub">Checks each claim in an AI answer against a reference document. Deterministic word-overlap
+    plus number and negation checks, no model. The Python checker from
+    <a href="https://github.com/sudeepsrawat/safe-ai-assessment">the repo</a> runs in your browser via Pyodide.</p>
+
+  <div class="grid">
+    <div>
+      <label for="ref">Reference document</label>
+      <textarea id="ref" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <label for="ans">AI answer</label>
+      <textarea id="ans" spellcheck="false"></textarea>
+      <label for="req" style="margin-top:12px">Required facts <span style="font-weight:400;color:var(--muted)">(optional, one per line)</span></label>
+      <textarea id="req" spellcheck="false" style="min-height:70px"></textarea>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="primary" id="run" disabled>Check</button>
+    <span id="status">Loading Python…</span>
+    <span class="presets" id="presets">Examples: </span>
+  </div>
+
+  <section id="out" aria-live="polite"></section>
+
+  <details>
+    <summary>How verdicts are decided</summary>
+    <p>Each claim is matched to the reference sentence sharing the most content words (coverage).
+      CONTRADICTED: coverage ≥ 0.5 and a different number or a negation mismatch.
+      SUPPORTED: coverage ≥ 0.85. PARTIAL: coverage ≥ 0.5. Otherwise UNSUPPORTED.
+      Known failure modes are listed in the README.</p>
+  </details>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+<script>
+// Load repo files: relative path when served from the repo root locally,
+// raw GitHub when served from GitHub Pages (which only publishes /docs).
+const RAW = "https://raw.githubusercontent.com/sudeepsrawat/safe-ai-assessment/main/";
+async function repoFile(path) {
+  for (const base of ["../", RAW]) {
+    try { const r = await fetch(base + path); if (r.ok) return await r.text(); } catch (e) {}
+  }
+  throw new Error("Could not load " + path);
+}
+
+const CASES = ["01_supported", "02_unsupported", "03_in_between", "04_contradicts", "05_off_topic", "06_missing_required"];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let py, policy;
+
+async function loadCase(name) {
+  const c = JSON.parse(await repoFile(`cases/${name}.json`));
+  $("ref").value = policy;
+  $("ans").value = c.answer;
+  $("req").value = (c.required_facts || []).join("\n");
+  run();
+}
+
+function render(r) {
+  let html = `<div class="overall">Overall: ${esc(r.overall.replace(/_/g, " "))}</div>`;
+  for (const c of r.claims) {
+    html += `<div class="claim ${c.verdict}"><div class="head">
+      <span class="tag">${c.verdict}</span><span>${esc(c.claim)}</span>
+      <span class="cov">coverage ${c.coverage.toFixed(2)}</span></div>`;
+    if (c.evidence && c.verdict !== "UNSUPPORTED")
+      html += `<div class="meta"><b>Evidence:</b> ${esc(c.evidence)}</div>`;
+    if (c.reason) html += `<div class="meta"><b>Why:</b> ${esc(c.reason)}</div>`;
+    html += `</div>`;
+  }
+  for (const f of r.missing_required)
+    html += `<div class="missing"><b>Missing required fact:</b> ${esc(f)}</div>`;
+  $("out").innerHTML = html;
+}
+
+function run() {
+  if (!py) return;
+  const req = $("req").value.split("\n").map(s => s.trim()).filter(Boolean);
+  py.globals.set("REF", $("ref").value);
+  py.globals.set("ANS", $("ans").value);
+  py.globals.set("REQ", py.toPy(req));
+  const out = py.runPython("import json; json.dumps(check(REF, ANS, list(REQ) or None).to_dict())");
+  render(JSON.parse(out));
+}
+
+(async () => {
+  try {
+    const [src, pol] = await Promise.all([repoFile("grounded/checker.py"), repoFile("cases/policy.txt")]);
+    policy = pol;
+    py = await loadPyodide();
+    py.FS.writeFile("checker.py", src);
+    py.runPython("from checker import check");
+    for (const name of CASES) {
+      const b = document.createElement("button");
+      b.textContent = name.replace(/^\d+_/, "").replace(/_/g, " ");
+      b.onclick = () => loadCase(name);
+      $("presets").appendChild(b);
+      $("presets").append(" ");
+    }
+    $("run").disabled = false;
+    $("run").onclick = run;
+    $("status").textContent = "Ready.";
+    await loadCase("03_in_between");
+  } catch (e) {
+    $("status").textContent = "Failed to load: " + e.message;
+  }
+})();
+</script>
+</body>
+</html>

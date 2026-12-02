@@ -4,6 +4,8 @@ A small, deterministic checker: give it a reference document and an AI answer,
 and it says, claim by claim, whether the document supports the answer.
 Python standard library only. No API, no model.
 
+**Live demo:** https://sudeepsrawat.github.io/safe-ai-assessment/ runs the same `checker.py` in the browser via Pyodide. The page is [docs/index.html](docs/index.html).
+
 ## Run it
 
 ```bash
